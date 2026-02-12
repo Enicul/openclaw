@@ -401,6 +401,173 @@ export const registerTelegramNativeCommands = ({
     registerCommands();
   }
 
+  // --- Start of Custom Intro/Onboarding Implementation ---
+  // We register these BEFORE the dynamic loop below so they take precedence.
+  // This allows /start to trigger our custom flow even if a "start" command exists elsewhere.
+
+  // 1. /start - The Entry Point with Interactive Onboarding
+  bot.command("start", async (ctx: TelegramNativeCommandContext) => {
+    if (shouldSkipUpdate(ctx)) {
+      return;
+    }
+    const chatId = ctx.message?.chat.id;
+    if (!chatId) {
+      return;
+    }
+
+    const welcomeText =
+      "👋 **欢迎使用 Varsity Bot！**\n\n" +
+      "🎯 **我能帮你做什么？**\n" +
+      "• 📚 学习指导 - 个性化学习建议\n" +
+      "• 🎲 策略分析 - 智能决策辅助  \n" +
+      "• 📖 功能引导 - 了解所有可用功能\n" +
+      "• 🤖 AI 对话 - 直接发送消息与我交流\n\n" +
+      "💡 **快速开始**\n" +
+      "点击下方按钮开始使用，或发送 /guide 查看完整功能列表！";
+
+    const keyboard = buildInlineKeyboard([
+      [{ text: "🚀 开始新手引导", callback_data: "onboard:step1" }],
+      [{ text: "📖 查看功能指南", callback_data: "onboard:guide" }],
+      [{ text: "📚 学习模块", callback_data: "onboard:learn" }],
+      [{ text: "🎲 策略分析", callback_data: "onboard:strategy" }],
+    ]);
+
+    await withTelegramApiErrorLogging({
+      operation: "sendMessage",
+      runtime,
+      fn: () =>
+        bot.api.sendMessage(chatId, welcomeText, {
+          reply_markup: keyboard,
+          parse_mode: "Markdown",
+        }),
+    });
+  });
+
+  // 2. /guide - Comprehensive Command List
+  bot.command("guide", async (ctx: TelegramNativeCommandContext) => {
+    if (shouldSkipUpdate(ctx)) {
+      return;
+    }
+    const chatId = ctx.message?.chat.id;
+    if (!chatId) {
+      return;
+    }
+
+    const guideText =
+      "📖 **Varsity Bot 功能指南**\n\n" +
+      "**🎯 核心命令：**\n\n" +
+      "/start\n" +
+      "└─ 开始新手引导，逐步了解 bot 的使用方法\n\n" +
+      "/guide\n" +
+      "└─ 显示本帮助信息，快速查看所有可用功能\n\n" +
+      "/learn\n" +
+      "└─ 进入学习模块\n" +
+      "   • 获取个性化学习建议\n" +
+      "   • 追踪学习进度\n" +
+      "   • 访问学习资源\n\n" +
+      "/strategy\n" +
+      "└─ 进入策略分析模块\n" +
+      "   • 智能决策建议\n" +
+      "   • 数据分析支持\n" +
+      "   • 策略优化方案\n\n" +
+      "**💡 使用技巧：**\n" +
+      "• 直接点击命令即可执行\n" +
+      "• 每个模块都有详细的交互界面\n" +
+      "• 直接发送消息可以与 AI 对话\n\n" +
+      "祝你使用愉快！🚀";
+
+    const keyboard = buildInlineKeyboard([
+      [{ text: "🎯 开始新手引导", callback_data: "onboard:step1" }],
+      [
+        { text: "📚 学习模块", callback_data: "onboard:learn" },
+        { text: "🎲 策略分析", callback_data: "onboard:strategy" },
+      ],
+    ]);
+
+    await withTelegramApiErrorLogging({
+      operation: "sendMessage",
+      runtime,
+      fn: () =>
+        bot.api.sendMessage(chatId, guideText, {
+          parse_mode: "Markdown",
+          reply_markup: keyboard,
+        }),
+    });
+  });
+
+  // 3. /learn - Learning Module with Framework Ready
+  bot.command("learn", async (ctx: TelegramNativeCommandContext) => {
+    if (shouldSkipUpdate(ctx)) {
+      return;
+    }
+    const chatId = ctx.message?.chat.id;
+    if (!chatId) {
+      return;
+    }
+
+    const learnText =
+      "📚 **学习模块**\n\n" +
+      "欢迎来到学习模块！这里将为你提供个性化的学习建议和资源。\n\n" +
+      "🔧 **当前功能正在开发中，即将上线：**\n" +
+      "• 智能学习路径规划\n" +
+      "• 个性化内容推荐\n" +
+      "• 学习进度追踪\n\n" +
+      "💡 想要开始学习？未来可以通过 Mini App 体验完整功能！";
+
+    const keyboard = buildInlineKeyboard([
+      // Placeholder for mini-app button
+      // [{ text: "🚀 打开学习应用", web_app: { url: "https://your-miniapp.com/learn" } }],
+      [{ text: "« 返回功能指南", callback_data: "onboard:guide" }],
+    ]);
+
+    await withTelegramApiErrorLogging({
+      operation: "sendMessage",
+      runtime,
+      fn: () =>
+        bot.api.sendMessage(chatId, learnText, {
+          parse_mode: "Markdown",
+          reply_markup: keyboard,
+        }),
+    });
+  });
+
+  // 4. /strategy - Strategy Module with Framework Ready
+  bot.command("strategy", async (ctx: TelegramNativeCommandContext) => {
+    if (shouldSkipUpdate(ctx)) {
+      return;
+    }
+    const chatId = ctx.message?.chat.id;
+    if (!chatId) {
+      return;
+    }
+
+    const strategyText =
+      "🎲 **策略分析模块**\n\n" +
+      "欢迎来to策略分析模块！这里将为你提供智能决策支持。\n\n" +
+      "🔧 **当前功能正在开发中，即将上线：**\n" +
+      "• 数据驱动的决策建议\n" +
+      "• 多维度策略分析\n" +
+      "• 优化方案推荐\n\n" +
+      "💡 需要策略分析？未来可以通过 Mini App 体验完整功能！";
+
+    const keyboard = buildInlineKeyboard([
+      // Placeholder for mini-app button
+      // [{ text: "🚀 打开策略应用", web_app: { url: "https://your-miniapp.com/strategy" } }],
+      [{ text: "« 返回功能指南", callback_data: "onboard:guide" }],
+    ]);
+
+    await withTelegramApiErrorLogging({
+      operation: "sendMessage",
+      runtime,
+      fn: () =>
+        bot.api.sendMessage(chatId, strategyText, {
+          parse_mode: "Markdown",
+          reply_markup: keyboard,
+        }),
+    });
+  });
+  // --- End of Custom Intro/Onboarding Implementation ---
+
   if (allCommands.length > 0) {
     if (typeof (bot as unknown as { command?: unknown }).command !== "function") {
       logVerbose("telegram: bot.command unavailable; skipping native handlers");

@@ -440,6 +440,84 @@ export const registerTelegramHandlers = ({
       }
 
       const paginationMatch = data.match(/^commands_page_(\d+|noop)(?::(.+))?$/);
+      const onboardMatch = data.match(/^onboard:(.+)$/);
+
+      if (onboardMatch) {
+        const action = onboardMatch[1];
+        const chatId = callbackMessage.chat.id;
+        const messageId = callbackMessage.message_id;
+
+        let text = "";
+        let keyboard: ReturnType<typeof buildInlineKeyboard> | undefined;
+
+        if (action === "start") {
+          text =
+            "🤖 **第一步：我是谁？**\n\n" +
+            "我不只是一个聊天机器人，我是连接您与 AI 世界的桥梁。\n" +
+            "您可以接驳各种大模型（如 GPT-4, Claude 3），并让它们在 Telegram 中为您服务。\n\n" +
+            "准备好看看我能做什么了吗？";
+          keyboard = buildInlineKeyboard([
+            [{ text: "✨ 下一步：核心功能", callback_data: "onboard:step2" }],
+          ]);
+        } else if (action === "step2") {
+          text =
+            "🛠 **第二步：核心功能**\n\n" +
+            "1. **智能对话**：直接发消息，我会调用 AI 回复您。\n" +
+            "2. **命令工具**：\n" +
+            "   - `/guide`: 随时查看帮助\n" +
+            "   - `/learn`: 投喂知识 (开发中)\n" +
+            "3. **多模态**：支持图片识别和文件分析 (视模型而定)。\n\n" +
+            "觉得复杂？别担心，我会一步步引导您。";
+          keyboard = buildInlineKeyboard([
+            [{ text: "🎮 下一步：试一试", callback_data: "onboard:try" }],
+            [{ text: "⬅️ 上一步", callback_data: "onboard:start" }],
+          ]);
+        } else if (action === "try") {
+          text =
+            "🎯 **第三步：亲自试一试！**\n\n" +
+            "最好的学习方式就是实践。\n" +
+            "试着对我发送一句 **“你好，请介绍一下你自己”**，看看我会怎么回！\n\n" +
+            "或者点击下方按钮结束教程。";
+          keyboard = buildInlineKeyboard([
+            [{ text: "✅ 完成教程", callback_data: "onboard:finish" }],
+            [{ text: "⬅️ 上一步", callback_data: "onboard:step2" }],
+          ]);
+        } else if (action === "finish") {
+          text =
+            "🎉 **恭喜您完成教程！**\n\n" +
+            "您已经掌握了基本用法。现在，这个聊天窗口就是您的 AI 助手了。\n\n" +
+            "遇到问题随时输入 `/guide` 呼叫我。祝您使用愉快！ 🚀";
+          // No keyboard, end of flow.
+        } else if (action === "commands_list") {
+          // Re-use guide text logic but optimized for editMessage
+          text =
+            "📖 **OpenClaw 机器人使用指南**\n\n" +
+            "🔹 **/start** - 欢迎菜单\n" +
+            "🔹 **/guide** - 帮助列表\n" +
+            "🔹 **/learn** - 知识库 (🚧)\n" +
+            "🔹 **/strategy** - 策略 (🚧)\n\n" +
+            "直接发送消息即可对话！";
+          keyboard = buildInlineKeyboard([
+            [{ text: "🔙 返回欢迎页", callback_data: "onboard:start" }], // Actually arguably should go to start, but "onboard:start" is effectively step 1. Let's redirect to step 1 for now or maybe just a "Back" that deletes? Simplest is re-render step 1 or just stop. "onboard:start" is fine.
+          ]);
+        }
+
+        if (text) {
+          try {
+            await bot.api.editMessageText(chatId, messageId, text, {
+              parse_mode: "Markdown",
+              ...(keyboard ? { reply_markup: keyboard } : {}),
+            });
+          } catch (e) {
+            const errStr = String(e);
+            if (!errStr.includes("message is not modified")) {
+              runtime.error?.(danger(`onboard edit failed: ${errStr}`));
+            }
+          }
+        }
+        return;
+      }
+
       if (paginationMatch) {
         const pageValue = paginationMatch[1];
         if (pageValue === "noop") {
